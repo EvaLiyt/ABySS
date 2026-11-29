@@ -19,6 +19,7 @@ import lphybeast.GeneratorToBEAST;
 import java.util.ArrayList;
 import java.util.List;
 
+import static abyss.lphybeast.tobeast.generator.NonReversibleToBEAST.getFreqSimplex;
 import static abyss.lphybeast.tobeast.generator.NonReversibleToBEAST.getStates;
 import static abyss.lphybeast.tobeast.generator.NonReversibleToBEAST.getRateKeys;
 
@@ -44,7 +45,7 @@ public class ClassicNonReversibleToBEAST implements GeneratorToBEAST<ClassicNonR
         String keys = getRateKeys(states, numStates, symmetric.value());
 
         // init Q freqs
-        SimplexParam freqSimplex = (SimplexParam) context.getBEASTObject(nq.getFreq());
+        SimplexParam freqSimplex = getFreqSimplex(nq.getFreq(), context);
         freqSimplex.setInputValue("keys", stateNames);
         freqSimplex.initAndValidate();
         Frequencies freqParameter = new Frequencies(freqSimplex);
