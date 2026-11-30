@@ -56,7 +56,7 @@ public class NonReversibleToBEAST implements GeneratorToBEAST<NonReversible, ABy
 
         // init reversible Q freqs
         if (symmetric.value()) {
-            SimplexParam freqSimplex = (SimplexParam) context.getBEASTObject(nq.getFreq());
+            SimplexParam freqSimplex = getFreqSimplex(nq.getFreq(), context);
             freqSimplex.setInputValue("keys", stateNames);
             freqSimplex.initAndValidate();
             Frequencies freqParameter = new Frequencies(freqSimplex);
@@ -113,6 +113,29 @@ public class NonReversibleToBEAST implements GeneratorToBEAST<NonReversible, ABy
     }
 
     // public static methods
+
+    /**
+     * The equilibrium frequencies as a {@link SimplexParam}.
+     * <p>
+     * A freq drawn from a Dirichlet already converts to a SimplexParam, but a fixed vector -- e.g.
+     * {@code rep(element=0.2, times=K)}, the usual equal-frequency discrete-trait setup -- converts to a plain
+     * {@link RealVectorParam}.  Casting that to SimplexParam threw a ClassCastException, so fixed frequencies
+     * could not be used at all; build the simplex from the values instead.
+     */
+    public static SimplexParam getFreqSimplex(Value<Double[]> freq, BEASTContext context) {
+        BEASTInterface o = context.getBEASTObject(freq);
+        if (o instanceof SimplexParam simplex)
+            return simplex;
+        Double[] f = freq.value();
+        double[] d = new double[f.length];
+        for (int i = 0; i < f.length; i++)
+            d[i] = f[i];
+        SimplexParam simplex = new SimplexParam(d);
+        if (freq.getId() != null)
+            simplex.setID(freq.getId());
+        return simplex;
+    }
+
     public static char[] getStates(BEASTContext context, int numStates) {
         char[] states = new char[numStates];
 

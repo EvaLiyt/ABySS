@@ -46,18 +46,26 @@ public class ConnectedSVS extends ParametricDistribution<Boolean[]> implements S
 
         if (Q != null) this.Q = Q;
 
+        // An omitted optional parameter is left NULL here and omitted from getParams(), exactly as empiricalQ already is.
+        // Storing a synthesised default instead would make getParams() hand it back as though the user had written it,
+        // and LPhy rebuilds a generator from getParams() every time it re-samples:
+        // sens would then arrive as "specified" on replicate 2 and the check below would reject it,
+        // so `-r N` for both SLphy and LPhyBeast failed for every N > 1.
+        // getSensitivity() / getScale() supply the default 1 instead.
         if (k != null) {
-            if (Q != null) {
-                if (k.value().doubleValue() > 0) this.k = k;
-                else throw new IllegalArgumentException(sensitivityParamName +" must be over 0.");
-            } else throw new IllegalArgumentException(sensitivityParamName +" should not be specified when "+
-                    empiricalQParamName+" is not specified.");
-        } else this.k = new Value(1.0,null);
+            if (Q == null)
+                throw new IllegalArgumentException(sensitivityParamName +" should not be specified when "+
+                        empiricalQParamName+" is not specified.");
+            if (k.value().doubleValue() <= 0)
+                throw new IllegalArgumentException(sensitivityParamName +" must be over 0.");
+            this.k = k;
+        }
 
         if (a != null) {
-            if (a.value().doubleValue() > 0) this.a = a;
-            else throw new IllegalArgumentException(scaleParamName +" must be over 0.");
-        } else this.a = new Value(1.0,null);
+            if (a.value().doubleValue() <= 0)
+                throw new IllegalArgumentException(scaleParamName +" must be over 0.");
+            this.a = a;
+        }
 
         setParam(symmetricParamName, Objects.requireNonNullElseGet(symmetric, () -> new Value(null, false)));
 
@@ -136,8 +144,9 @@ public class ConnectedSVS extends ParametricDistribution<Boolean[]> implements S
         return new TreeMap<>() {{
             put(numStatesParamName, numStates);
             if (Q != null) put(empiricalQParamName, Q);
-            put(sensitivityParamName, k);
-            put(scaleParamName, a);
+            // only what the user actually supplied: a default put here would be handed back on re-sampling
+            if (k != null) put(sensitivityParamName, k);
+            if (a != null) put(scaleParamName, a);
             put(symmetricParamName, symmetric);
         }};
     }
@@ -176,12 +185,14 @@ public class ConnectedSVS extends ParametricDistribution<Boolean[]> implements S
         return getParams().get(numStatesParamName);
     }
 
+    /** the supplied sens, or its default 1 when none was given */
     public Value<Number> getSensitivity() {
-        return getParams().get(sensitivityParamName);
+        return k != null ? k : new Value<>(null, 1.0);
     }
 
+    /** the supplied scale, or its default 1 when none was given */
     public Value<Number> getScale() {
-        return getParams().get(scaleParamName);
+        return a != null ? a : new Value<>(null, 1.0);
     }
 
     public Value<Boolean> getSymmetric() {
